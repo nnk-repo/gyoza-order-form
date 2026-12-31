@@ -85,6 +85,10 @@ textarea{min-height:82px;resize:vertical}
         <select id="fulfillment"><option>Delivery</option><option>Pickup</option></select>
       </label>
     </div>
+    <label class="toggleline" style="margin-top:10px"><input id="webToggle" type="checkbox"/> Vino de la web (el mensaje dice «Pedido web #…»)</label>
+    <div id="webWrap" class="hidden grid2" style="margin-top:10px">
+      <label>N.º de pedido web <span class="note">(4 dígitos del mensaje)</span><input id="webCode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="Ej. 4827"/></label>
+    </div>
     <label class="toggleline" style="margin-top:10px"><input id="backdateToggle" type="checkbox"/> Pedido de otra fecha (programado o atrasado)</label>
     <div id="backdateWrap" class="hidden grid2" style="margin-top:10px">
       <label>Fecha<input id="backdateDate" type="date"/></label>
@@ -428,6 +432,16 @@ textarea{min-height:82px;resize:vertical}
   $('#delivery').addEventListener('input',render);
   $('#manualDiscount').addEventListener('input',render);
 
+  $('#webToggle').addEventListener('change',()=>{
+    $('#webWrap').classList.toggle('hidden',!$('#webToggle').checked);
+    if($('#webToggle').checked) $('#webCode').focus();
+    validate();
+  });
+  $('#webCode').addEventListener('input',()=>{
+    $('#webCode').value=$('#webCode').value.replace(/\D/g,'').slice(0,4);
+    validate();
+  });
+
   $('#backdateToggle').addEventListener('change',()=>{
     const on=$('#backdateToggle').checked;
     $('#backdateWrap').classList.toggle('hidden',!on);
@@ -594,6 +608,9 @@ textarea{min-height:82px;resize:vertical}
 
   function validate(){
     const errors=[];
+    // N.º web: si lo marcaron, tiene que ser de 4 dígitos (vacío se permite: el cruce cae a fecha + total).
+    const wc=$('#webCode').value.trim();
+    if($('#webToggle').checked && wc && !/^\d{4}$/.test(wc)) errors.push('N.º de pedido web: tienen que ser 4 dígitos.');
     const standBoxes=standaloneBoxCount();
 
     if(totalObj(standSauce)!==standBoxes){
@@ -632,6 +649,8 @@ textarea{min-height:82px;resize:vertical}
   function buildPayload(){
     return {
       canal:$('#channel').value,
+      web:$('#webToggle').checked,
+      codigoWeb:$('#webToggle').checked?$('#webCode').value.trim():'',
       cliente:$('#customer').value,
       telefono:$('#phone').value,
       entrega:$('#fulfillment').value,
@@ -695,6 +714,9 @@ textarea{min-height:82px;resize:vertical}
     $('#deliveryWrap').classList.add('hidden');
     $('#delivery').value=0;
     $('#manualDiscount').value=0;
+    $('#webToggle').checked=false;
+    $('#webWrap').classList.add('hidden');
+    $('#webCode').value='';
     $('#backdateToggle').checked=false;
     $('#backdateWrap').classList.add('hidden');
     $('#backdateDate').value='';
